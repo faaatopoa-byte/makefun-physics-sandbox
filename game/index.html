@@ -1,0 +1,135 @@
+<!doctype html>
+<!-- Runtuh! — Collapse Lab. Content ranking (refactoring-ui workflow B):
+     primary: the canvas stage (the game itself). Secondary: the big primary
+     action (RUNTUHKAN / UJI BEBAN / GEMPA) and the score. Tertiary: the tool
+     list, tabs and hints. One primary action per screen, by design. -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtuh! — Collapse Lab</title>
+<style>
+  /* Hallmark stamp: playful workshop theme, tokens first, no literal colour past this block. */
+  :root {
+    --paper: #f4efe6;
+    --paper-dim: #e8e0cf;
+    --ink: #1c2733;
+    --ink-soft: #4a5a68;
+    --wood: #b07a45;
+    --wood-dark: #7d5327;
+    --accent: #f5b301;
+    --accent-dark: #c78d00;
+    --danger: #d64541;
+    --panel: #fffdf7;
+    --panel-edge: #d8cdb4;
+    --toolbar: #2b3542;
+    --toolbar-ink: #eef2f5;
+    --toolbar-dim: #9fb0be;
+    --focus: #f5b301;
+    --radius: 10px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+  body { font-family: var(--font); color: var(--ink); display: flex; flex-direction: column; }
+  button { font-family: var(--font); }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 20px;
+    padding: 8px 16px; background: var(--ink); color: var(--toolbar-ink);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: 0.5px; color: var(--accent); }
+  .brand span { font-size: 13px; color: var(--toolbar-dim); white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; margin-left: 8px; }
+  .tab-btn {
+    border: 1px solid transparent; background: transparent; color: var(--toolbar-ink);
+    font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.12); }
+  .tab-btn.active { background: var(--accent); color: var(--ink); }
+  .score {
+    margin-left: auto; font-size: 17px; font-weight: 700; white-space: nowrap;
+    background: rgba(255,255,255,0.1); padding: 8px 14px; border-radius: var(--radius);
+  }
+
+  .main { flex: 1; display: flex; min-height: 0; }
+  .toolbar {
+    width: 216px; flex: none; background: var(--toolbar); color: var(--toolbar-ink);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+  }
+  .toolbar h2 { margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--toolbar-dim); }
+  .tool-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tool-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: #3a4656; color: var(--toolbar-ink); border: 2px solid transparent;
+    border-radius: var(--radius); padding: 9px 4px 7px; cursor: pointer; min-height: 64px;
+  }
+  .tool-btn:hover { background: #46536a; }
+  .tool-btn.active { border-color: var(--accent); background: #4d5c72; }
+  .tool-glyph { font-size: 22px; line-height: 1; }
+  .tool-label { font-size: 12px; font-weight: 600; }
+  .tool-key {
+    font-size: 10px; color: var(--toolbar-dim); border: 1px solid var(--toolbar-dim);
+    border-radius: 4px; padding: 0 4px; line-height: 1.5;
+  }
+  .primary-btn {
+    background: var(--accent); color: var(--ink); border: none; border-radius: var(--radius);
+    font-size: 19px; font-weight: 800; letter-spacing: 0.5px; padding: 13px 8px; cursor: pointer;
+  }
+  .primary-btn:hover { background: var(--accent-dark); color: var(--paper); }
+  .secondary-row { display: flex; gap: 8px; }
+  .secondary-btn {
+    flex: 1; background: transparent; color: var(--toolbar-ink); border: 1px solid var(--toolbar-dim);
+    border-radius: var(--radius); font-size: 12px; font-weight: 600; padding: 8px 4px; cursor: pointer;
+  }
+  .secondary-btn:hover { border-color: var(--toolbar-ink); }
+  .toolbar-note { font-size: 11px; line-height: 1.5; color: var(--toolbar-dim); margin: 0; }
+
+  .stage { flex: 1; min-width: 0; position: relative; background: var(--paper-dim); }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .statusbar {
+    display: flex; align-items: center; gap: 18px; padding: 8px 16px;
+    background: var(--panel); border-top: 1px solid var(--panel-edge); font-size: 13px;
+  }
+  .statusbar .goal { font-weight: 700; white-space: nowrap; }
+  .statusbar .status { color: var(--danger); font-weight: 700; white-space: nowrap; }
+  .statusbar .hint { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>RUNTUH!</h1>
+    <span>Collapse Lab — lab fisika runtuh</span>
+  </div>
+  <nav class="tabs" id="challenge-tabs" aria-label="Tantangan"></nav>
+  <div class="score" id="hud-score">Skor: 0</div>
+</header>
+<div class="main">
+  <aside class="toolbar" aria-label="Perkakas bangun">
+    <h2>PERKAKAS</h2>
+    <div class="tool-list" id="tool-list"></div>
+    <button class="primary-btn" id="btn-primary" type="button">RUNTUHKAN!</button>
+    <div class="secondary-row">
+      <button class="secondary-btn" id="btn-wind" type="button">Angin</button>
+      <button class="secondary-btn" id="btn-clear" type="button">Bersihkan</button>
+      <button class="secondary-btn" id="btn-sound" type="button">Suara: Nyala</button>
+    </div>
+    <p class="toolbar-note">Bangun dengan balok, papan, roda dan tali. Lalu runtuhkan: bola perusak, gempa, atau angin. Spasi = aksi utama. Angka 1–8 = ganti perkakas.</p>
+  </aside>
+  <section class="stage">
+    <canvas id="game" aria-label="Runtuh! Collapse Lab: bangun struktur dari balok dan papan, lalu runtuhkan dengan bola perusak, gempa, atau angin"></canvas>
+  </section>
+</div>
+<footer class="statusbar">
+  <span class="goal" id="hud-goal">Bangun apa saja, lalu runtuhkan.</span>
+  <span class="status" id="hud-status" role="status"></span>
+  <span class="hint" id="hint">Balok: seret dari satu titik ke titik lain</span>
+</footer>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
